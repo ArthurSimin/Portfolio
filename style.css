@@ -183,3 +183,6 @@ h2 svg{stroke:#ffdb66;filter:drop-shadow(1px 1px #ffdb66)}
 @media (prefers-reduced-motion: reduce) {
   .cube-particles { display: none; }
 }
+
+.cube { touch-action: none; }
+.cube span { font-size: 22px; }
