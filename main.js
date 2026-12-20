@@ -20,6 +20,51 @@ sky.ready.catch(()=>{ toggle.hidden = true })
 const cube = document.querySelector('.cube')
 const icon = cube.querySelector('img')
 let angle = 0
+const particleLayer = document.createElement('div')
+particleLayer.className = 'cube-particles'
+particleLayer.setAttribute('aria-hidden', 'true')
+cube.prepend(particleLayer)
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let trailTimer = 0
+let jumping = false
+
+// Use Geometry Dash's square.png with the dragEffect.plist size and lifetime ranges.
+function emitCubeParticle(landing = false) {
+  if (reducedMotion.matches || !cube.isConnected) return
+  const position = icon.getBoundingClientRect()
+  const origin = cube.getBoundingClientRect()
+  const particle = document.createElement('i')
+  const size = 1 + Math.random() * 6
+  const lifetime = 150 + Math.random() * 300
+  const x = position.left - origin.left + 6 + Math.random() * 12
+  const y = position.bottom - origin.top - 9 - Math.random() * 8
+  const travel = -(25 + Math.random() * 65)
+  particle.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`
+  particleLayer.append(particle)
+  const motion = particle.animate([
+    {transform: 'translate(0,0) scale(1)', opacity: .9},
+    {transform: `translate(${travel * .55}px,${landing ? -20 : -9}px) scale(.85)`, opacity: .8},
+    {transform: `translate(${travel}px,8px) scale(0)`, opacity: 0}
+  ], {duration: lifetime, easing: 'linear'})
+  motion.onfinish = () => particle.remove()
+}
+
+function updateCubeTrail() {
+  const active = jumping || cube.matches(':hover, :focus-visible')
+  if (active && !reducedMotion.matches && !trailTimer) {
+    emitCubeParticle()
+    trailTimer = setInterval(emitCubeParticle, 30)
+  } else if ((!active || reducedMotion.matches) && trailTimer) {
+    clearInterval(trailTimer)
+    trailTimer = 0
+  }
+}
+cube.addEventListener('pointerenter', updateCubeTrail)
+cube.addEventListener('pointerleave', updateCubeTrail)
+cube.addEventListener('focus', updateCubeTrail)
+cube.addEventListener('blur', updateCubeTrail)
+reducedMotion.addEventListener('change', updateCubeTrail)
 cube.onclick = () => {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches || icon.getAnimations().length) return
   // Half a turn at the community-measured 415 degrees per second.
@@ -29,6 +74,15 @@ cube.onclick = () => {
     return {transform: `translateY(-${height}px) rotate(${angle + 180*t}deg)`}
   })
   const jump = icon.animate(frames, {duration: 180000 / 415, easing: 'linear'})
+  jumping = true
+  updateCubeTrail()
+  jump.onfinish = () => {
+    jumping = false
+    if (!reducedMotion.matches) {
+      for (let i = 0; i < 8; i++) emitCubeParticle(true)
+    }
+    updateCubeTrail()
+  }
   angle = (angle + 180) % 360
   icon.style.transform = `rotate(${angle}deg)`
 }

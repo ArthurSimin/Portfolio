@@ -164,3 +164,22 @@ h2 svg{stroke:#ffdb66;filter:drop-shadow(1px 1px #ffdb66)}
 @media(max-width:760px){.social-sketch{width:19px}}
 
 .pencil-defs{position:absolute}
+
+.cube-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.cube-particles i {
+  position: absolute;
+  display: block;
+  background: #00c9ff;
+  mask: url(assets/gd-square.png) center / 100% 100% no-repeat;
+}
+.cube img {
+  position: relative;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cube-particles { display: none; }
+}
