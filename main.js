@@ -53,13 +53,15 @@ function emitCubeParticle() {
 function stopCubeTrail() {
   clearInterval(trailTimer)
   trailTimer = 0
-  particleLayer.replaceChildren()
+  particleLayer.classList.add('is-faded')
+  if (reducedMotion.matches || document.hidden) particleLayer.replaceChildren()
 }
 
 function updateCubeTrail() {
   if (jumping || reducedMotion.matches || document.hidden) {
     stopCubeTrail()
   } else if (!trailTimer) {
+    particleLayer.classList.remove('is-faded')
     emitCubeParticle()
     trailTimer = setInterval(emitCubeParticle, 30)
   }

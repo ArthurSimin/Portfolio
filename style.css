@@ -166,11 +166,14 @@ h2 svg{stroke:#ffdb66;filter:drop-shadow(1px 1px #ffdb66)}
 .pencil-defs{position:absolute}
 
 .cube-particles {
+  opacity: 1;
+  transition: opacity 120ms ease-in-out;
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: visible;
 }
+.cube-particles.is-faded { opacity: 0; }
 .cube-particles i {
   position: absolute;
   display: block;
