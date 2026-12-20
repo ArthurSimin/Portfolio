@@ -29,19 +29,18 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let jumping = false
 let groundX = 0
 let direction = 1
-let lastEmission = 0
 
 // Use Geometry Dash's square.png with the dragEffect.plist size and lifetime ranges.
-function emitCubeParticle() {
+function emitCubeParticle(offsetX) {
   if (jumping || reducedMotion.matches || !cube.isConnected) return
   const position = icon.getBoundingClientRect()
   const origin = cube.getBoundingClientRect()
   const particle = document.createElement('i')
   const size = icon.offsetWidth * (0.035 + Math.random() * 0.095)
-  const lifetime = 150 + Math.random() * 300
-  const x = position.left - origin.left + (direction > 0 ? 6 : position.width - 18) + Math.random() * 12
-  const y = position.bottom - origin.top - 9 - Math.random() * 8
-  const travel = -direction * (25 + Math.random() * 65)
+  const lifetime = 220 + Math.random() * 280
+  const x = offsetX + (direction > 0 ? -size : icon.offsetWidth) + Math.random() * 5 - 2
+  const y = position.bottom - origin.top - size - Math.random() * 12
+  const travel = -direction * (35 + Math.random() * 60)
   particle.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`
   particleLayer.append(particle)
   const motion = particle.animate([
@@ -56,12 +55,15 @@ function moveCube(delta) {
   if (jumping || reducedMotion.matches) return
   const nextX = Math.max(-55, Math.min(55, groundX + delta))
   if (nextX === groundX) return
-  direction = Math.sign(nextX - groundX)
+  const previousX = groundX
+  direction = Math.sign(nextX - previousX)
   groundX = nextX
   icon.style.transform = `translateX(${groundX}px) rotate(${angle}deg)`
-  if (performance.now() - lastEmission > 24) {
-    emitCubeParticle()
-    lastEmission = performance.now()
+  // Sample the distance traveled, even when a drag arrives in a single event.
+  const steps = Math.ceil(Math.abs(nextX - previousX) / 5)
+  const baseX = icon.getBoundingClientRect().left - cube.getBoundingClientRect().left - groundX
+  for (let step = 0; step < steps; step++) {
+    emitCubeParticle(baseX + previousX + (nextX - previousX) * step / steps)
   }
 }
 
