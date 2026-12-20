@@ -27,20 +27,19 @@ cube.prepend(particleLayer)
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 let jumping = false
-let groundX = 0
-let direction = 1
+let trailTimer = 0
 
 // Use Geometry Dash's square.png with the dragEffect.plist size and lifetime ranges.
-function emitCubeParticle(offsetX) {
+function emitCubeParticle() {
   if (jumping || reducedMotion.matches || !cube.isConnected) return
   const position = icon.getBoundingClientRect()
   const origin = cube.getBoundingClientRect()
   const particle = document.createElement('i')
   const size = icon.offsetWidth * (0.035 + Math.random() * 0.095)
   const lifetime = 220 + Math.random() * 280
-  const x = offsetX + (direction > 0 ? -size : icon.offsetWidth) + Math.random() * 5 - 2
+  const x = position.left - origin.left - size + Math.random() * 12
   const y = position.bottom - origin.top - size - Math.random() * 12
-  const travel = -direction * (35 + Math.random() * 60)
+  const travel = -(35 + Math.random() * 60)
   particle.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`
   particleLayer.append(particle)
   const motion = particle.animate([
@@ -51,61 +50,42 @@ function emitCubeParticle(offsetX) {
   motion.onfinish = () => particle.remove()
 }
 
-function moveCube(delta) {
-  if (jumping || reducedMotion.matches) return
-  const nextX = Math.max(-55, Math.min(55, groundX + delta))
-  if (nextX === groundX) return
-  const previousX = groundX
-  direction = Math.sign(nextX - previousX)
-  groundX = nextX
-  icon.style.transform = `translateX(${groundX}px) rotate(${angle}deg)`
-  // Sample the distance traveled, even when a drag arrives in a single event.
-  const steps = Math.ceil(Math.abs(nextX - previousX) / 5)
-  const baseX = icon.getBoundingClientRect().left - cube.getBoundingClientRect().left - groundX
-  for (let step = 0; step < steps; step++) {
-    emitCubeParticle(baseX + previousX + (nextX - previousX) * step / steps)
+function stopCubeTrail() {
+  clearInterval(trailTimer)
+  trailTimer = 0
+  particleLayer.replaceChildren()
+}
+
+function updateCubeTrail() {
+  if (jumping || reducedMotion.matches || document.hidden) {
+    stopCubeTrail()
+  } else if (!trailTimer) {
+    emitCubeParticle()
+    trailTimer = setInterval(emitCubeParticle, 30)
   }
 }
 
-cube.addEventListener('keydown', event => {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-  event.preventDefault()
-  moveCube(event.key === 'ArrowRight' ? 12 : -12)
-})
-
-let dragX = null
-let dragged = false
-cube.addEventListener('pointerdown', event => {
-  dragX = event.clientX
-  dragged = false
-  cube.setPointerCapture(event.pointerId)
-})
-cube.addEventListener('pointermove', event => {
-  if (dragX === null || jumping) return
-  const delta = event.clientX - dragX
-  if (Math.abs(delta) < 4) return
-  dragged = true
-  moveCube(delta)
-  dragX = event.clientX
-})
-cube.addEventListener('pointerup', () => { dragX = null })
-cube.addEventListener('pointercancel', () => { dragX = null })
+reducedMotion.addEventListener('change', updateCubeTrail)
+document.addEventListener('visibilitychange', updateCubeTrail)
+updateCubeTrail()
 
 cube.onclick = () => {
-  if (dragged) { dragged = false; return }
   if (reducedMotion.matches || jumping) return
   // Half a turn at the community-measured 415 degrees per second.
   const frames = Array.from({length: 33}, (_, i) => {
     const t = i / 32
     const height = 4 * t * (1 - t) * 125
-    return {transform: `translate(${groundX}px,-${height}px) rotate(${angle + 180*t}deg)`}
+    return {transform: `translateY(-${height}px) rotate(${angle + 180*t}deg)`}
   })
   const jump = icon.animate(frames, {duration: 180000 / 415, easing: 'linear'})
   jumping = true
-  particleLayer.replaceChildren()
-  jump.onfinish = () => { jumping = false }
+  stopCubeTrail()
+  jump.onfinish = () => {
+    jumping = false
+    updateCubeTrail()
+  }
   angle = (angle + 180) % 360
-  icon.style.transform = `translateX(${groundX}px) rotate(${angle}deg)`
+  icon.style.transform = `rotate(${angle}deg)`
 }
 
 // Each frame is a separate pen pass. Draw in CSS pixels so the stroke
